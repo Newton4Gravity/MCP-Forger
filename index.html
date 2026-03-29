@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>MCP Forge - Model Context Protocol Server Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <style>
+        :root {
+            color-scheme: dark;
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            height: 100dvh;
+            min-height: 100svh;
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+            overflow-x: hidden;
+        }
+        body {
+            min-height: 100dvh;
+            padding:
+                env(safe-area-inset-top)
+                env(safe-area-inset-right)
+                env(safe-area-inset-bottom)
+                env(safe-area-inset-left);
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-font-smoothing: antialiased;
+        }
+        main.app-scroll {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            min-height: 0;
+        }
+        input, textarea, select, option, pre, code {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        input, textarea, select {
+            font-size: 16px;
+        }
+        button, [role="button"], a {
+            touch-action: manipulation;
+        }
+        button, [role="button"] {
+            min-height: 44px;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 100%;
+            min-width: 0;
+        }
+        .code-block {
+            background: #0f172a;
+            border: 1px solid #334155;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        .tool-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tool-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+        .step-indicator.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .tool-card:active,
+        .quick-template:active,
+        .primary-action:active {
+            transform: scale(0.98);
+        }
+        @media (max-width: 768px) {
+            .tool-card:hover {
+                transform: none;
+                box-shadow: none;
+            }
+        }
+        .syntax-keyword { color: #c678dd; }
+        .syntax-string { color: #98c379; }
+        .syntax-function { color: #61afef; }
+        .syntax-comment { color: #5c6370; font-style: italic; }
+        .syntax-number { color: #d19a66; }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(102, 126, 234, 0.6); }
+        }
+        .glow-effect {
+            animation: pulse-glow 2s infinite;
+        }
+        .app-shell {
+            height: 100dvh;
+            min-height: 100svh;
+            width: 100%;
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            overflow-x: hidden;
+        }
+        
+        .tab-active {
+            border-bottom: 2px solid #667eea;
+            color: #667eea;
+        }
+        .step-tab {
+            padding: 12px 10px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid transparent;
+            color: #cbd5f5;
+            transition: all 0.2s ease;
+            -webkit-user-select: none;
+            user-select: none;
+            min-height: 44px;
+        }
+        .step-tab:focus-visible {
+            outline: 2px solid rgba(129, 140, 248, 0.8);
+            outline-offset: 2px;
+        }
+        .step-tab:active {
+            transform: scale(0.98);
+        }
+        .step-tab.tab-active {
+            background: rgba(76, 29, 149, 0.35);
+            border-color: rgba(129, 140, 248, 0.7);
+            color: #e0e7ff;
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.25);
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 overflow-hidden">
+    <div class="app-shell">
+    <!-- Background Effects -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none w-full max-w-full">
+        <div class="absolute top-0 left-1/4 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="relative z-50 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:h-16 sm:py-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center glow-effect">
+                        <i data-lucide="hammer" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight">MCP Forge</h1>
+                        <p class="text-xs text-slate-400">Model Context Protocol Server Builder</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="showTemplateGallery()" class="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors flex items-center gap-2 rounded-lg bg-slate-900/40">
+                        <i data-lucide="layout-template" class="w-4 h-4"></i>
+                        Templates
+                    </button>
+                    <button onclick="exportProject()" class="primary-action px-4 py-2 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        Export Server
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="app-scroll relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 pb-24 w-full max-w-full overflow-x-hidden">
+        <!-- Steps Tabs -->
+        <div class="mb-6">
+            <div class="glass-panel rounded-2xl p-2">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="tablist" aria-label="Setup steps">
+                    <button id="tab1" class="step-tab tab-active text-sm font-semibold" data-step="1" onclick="setStep(1)" role="tab" aria-selected="true" aria-controls="step1-content">Configure</button>
+                    <button id="tab2" class="step-tab text-sm font-semibold" data-step="2" onclick="setStep(2)" role="tab" aria-selected="false" aria-controls="step2-content">Define Tools</button>
+                    <button id="tab3" class="step-tab text-sm font-semibold" data-step="3" onclick="setStep(3)" role="tab" aria-selected="false" aria-controls="step3-content">Resources</button>
+                    <button id="tab4" class="step-tab text-sm font-semibold" data-step="4" onclick="setStep(4)" role="tab" aria-selected="false" aria-controls="step4-content">Build & Test</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:hidden sticky top-0 z-40 -mx-4 px-4 py-3 mb-4 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs text-slate-400">
+                    <span class="uppercase tracking-widest">Step</span>
+                    <span id="mobileStepIndicator" class="text-sm font-semibold text-slate-100">1/4</span>
+                </div>
+                <div class="flex items-center gap-2" role="tablist" aria-label="Step tabs">
+                    <button id="tab1-mobile" onclick="setStep(1)" class="step-tab text-xs font-semibold px-3 py-2" data-step="1" role="tab" aria-selected="true" aria-controls="step1-content">1</button>
+                    <button id="tab2-mobile" onclick="setStep(2)" class="step-tab text-xs font-semibold px-3 py-2" data-step="2" role="tab" aria-selected="false" aria-controls="step2-content">2</button>
+                    <button id="tab3-mobile" onclick="setStep(3)" class="step-tab text-xs font-semibold px-3 py-2" data-step="3" role="tab" aria-selected="false" aria-controls="step3-content">3</button>
+                    <button id="tab4-mobile" onclick="setStep(4)" class="step-tab text-xs font-semibold px-3 py-2" data-step="4" role="tab" aria-selected="false" aria-controls="step4-content">4</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 1: Configuration -->
+        <div id="step1-content" class="step-content grid lg:grid-cols-2 gap-8" role="tabpanel" aria-labelledby="tab1" aria-hidden="false">
+            <div class="space-y-6 min-w-0">
+                <div class="glass-panel rounded-2xl p-6">
+                    <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                        <i data-lucide="settings" class="w-5 h-5 text-purple-400"></i>
+                        Server Configuration
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Server Name</label>
+                            <input type="text" id="serverName" placeholder="my-awesome-server" 
+                                class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all mono text-sm"
+                                oninput="updatePreview()">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Description</label>
+                            <textarea id="serverDescription" rows="3" placeholder="A brief description of what your server does..."
+                                class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all text-sm resize-none"
+                                oninput="updatePreview()"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-300 mb-2">Runtime</label>
+                                <select id="runtime" onchange="updatePreview()" 
+                                    class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm">
+                                    <option value="node">Node.js (TypeScript)</option>
+                                    <option value="python">Python</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-300 mb-2">Transport</label>
+                                <select id="transport" onchange="updatePreview()"
+                                    class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm">
+                                    <option value="stdio">STDIO (Local)</option>
+                                    <option value="sse">HTTP + SSE (Remote)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Author</label>
+                            <input type="text" id="author" placeholder="Your Name"
+                                class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
+                                oninput="updatePreview()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6">
+                    <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                        <i data-lucide="shield" class="w-5 h-5 text-green-400"></i>
+                        Security & Capabilities
+                    </h2>
+                    
+                    <div class="space-y-3">
+                        <label class="flex items-center gap-3 p-3 bg-slate-900/50 rounded-lg cursor-pointer hover:bg-slate-900 transition-colors">
+                            <input type="checkbox" id="enableTools" checked onchange="updatePreview()" class="w-5 h-5 rounded border-slate-600 text-purple-600 focus:ring-purple-500 bg-slate-800">
+                            <div>
+                                <div class="font-medium text-sm">Tools</div>
+                                <div class="text-xs text-slate-400">Allow AI to execute actions</div>
+                            </div>
+                        </label>
+                        
+                        <label class="flex items-center gap-3 p-3 bg-slate-900/50 rounded-lg cursor-pointer hover:bg-slate-900 transition-colors">
+                            <input type="checkbox" id="enableResources" checked onchange="updatePreview()" class="w-5 h-5 rounded border-slate-600 text-purple-600 focus:ring-purple-500 bg-slate-800">
+                            <div>
+                                <div class="font-medium text-sm">Resources</div>
+                                <div class="text-xs text-slate-400">Expose data and content</div>
+                            </div>
+                        </label>
+                        
+                        <label class="flex items-center gap-3 p-3 bg-slate-900/50 rounded-lg cursor-pointer hover:bg-slate-900 transition-colors">
+                            <input type="checkbox" id="enablePrompts" onchange="updatePreview()" class="w-5 h-5 rounded border-slate-600 text-purple-600 focus:ring-purple-500 bg-slate-800">
+                            <div>
+                                <div class="font-medium text-sm">Prompts</div>
+                                <div class="text-xs text-slate-400">Provide reusable templates</div>
+                            </div>
+                        </label>
+                        
+                        <label class="flex items-center gap-3 p-3 bg-slate-900/50 rounded-lg cursor-pointer hover:bg-slate-900 transition-colors">
+                            <input type="checkbox" id="enableLogging" checked class="w-5 h-5 rounded border-slate-600 text-purple-600 focus:ring-purple-500 bg-slate-800">
+                            <div>
+                                <div class="font-medium text-sm">Request Logging</div>
+                                <div class="text-xs text-slate-400">Log all MCP requests for debugging</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6 min-w-0">
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i data-lucide="code-2" class="w-5 h-5 text-blue-400"></i>
+                            Live Preview
+                        </h2>
+                        <span id="previewFilename" class="text-xs px-2 py-1 bg-slate-800 rounded-full text-slate-400 mono">server.ts</span>
+                    </div>
+                    <div class="code-block rounded-lg p-4 overflow-x-auto">
+                        <pre class="mono text-sm leading-relaxed" id="codePreview"><code><span class="syntax-comment">// MCP Server Configuration</span>
+<span class="syntax-keyword">import</span> { <span class="syntax-function">Server</span> } <span class="syntax-keyword">from</span> <span class="syntax-string">'@modelcontextprotocol/sdk/server/index.js'</span>;
+
+<span class="syntax-keyword">const</span> server = <span class="syntax-keyword">new</span> <span class="syntax-function">Server</span>({
+  name: <span class="syntax-string">"example-server"</span>,
+  version: <span class="syntax-string">"1.0.0"</span>
+}, {
+  capabilities: {
+    tools: {},
+    resources: {}
+  }
+});</code></pre>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6">
+                    <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                        <i data-lucide="zap" class="w-5 h-5 text-yellow-400"></i>
+                        Quick Start Templates
+                    </h2>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="loadTemplate('filesystem')" class="quick-template p-4 bg-slate-900/50 rounded-xl border border-slate-700 hover:border-purple-500/50 hover:bg-slate-900 transition-all text-left group">
+                            <i data-lucide="folder-open" class="w-8 h-8 text-purple-400 mb-2 group-hover:scale-110 transition-transform"></i>
+                            <div class="font-medium text-sm">File System</div>
+                            <div class="text-xs text-slate-400 mt-1">Read/write files</div>
+                        </button>
+                        <button onclick="loadTemplate('database')" class="quick-template p-4 bg-slate-900/50 rounded-xl border border-slate-700 hover:border-purple-500/50 hover:bg-slate-900 transition-all text-left group">
+                            <i data-lucide="database" class="w-8 h-8 text-blue-400 mb-2 group-hover:scale-110 transition-transform"></i>
+                            <div class="font-medium text-sm">Database</div>
+                            <div class="text-xs text-slate-400 mt-1">SQL queries</div>
+                        </button>
+                        <button onclick="loadTemplate('api')" class="quick-template p-4 bg-slate-900/50 rounded-xl border border-slate-700 hover:border-purple-500/50 hover:bg-slate-900 transition-all text-left group">
+                            <i data-lucide="globe" class="w-8 h-8 text-green-400 mb-2 group-hover:scale-110 transition-transform"></i>
+                            <div class="font-medium text-sm">REST API</div>
+                            <div class="text-xs text-slate-400 mt-1">HTTP endpoints</div>
+                        </button>
+                        <button onclick="loadTemplate('github')" class="quick-template p-4 bg-slate-900/50 rounded-xl border border-slate-700 hover:border-purple-500/50 hover:bg-slate-900 transition-all text-left group">
+                            <i data-lucide="github" class="w-8 h-8 text-slate-200 mb-2 group-hover:scale-110 transition-transform"></i>
+                            <div class="font-medium text-sm">GitHub</div>
+                            <div class="text-xs text-slate-400 mt-1">Repo operations</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Tools Definition -->
+        <div id="step2-content" class="step-content hidden grid lg:grid-cols-3 gap-8" role="tabpanel" aria-labelledby="tab2" aria-hidden="true" hidden>
+            <div class="lg:col-span-1 space-y-4">
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i data-lucide="hammer" class="w-5 h-5 text-purple-400"></i>
+                            Tools
+                        </h2>
+                        <button onclick="addTool()" class="primary-action px-3 py-2 bg-purple-600 rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors flex items-center gap-1">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Add Tool
+                        </button>
+                    </div>
+                    <p class="text-sm text-slate-400 mb-4">Tools allow the AI to execute actions in your server.</p>
+                    
+                    <div id="toolsList" class="space-y-2">
+                        <!-- Tools will be added here dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2">
+                <div id="toolEditor" class="glass-panel rounded-2xl p-6 hidden">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-bold" id="editingToolName">Edit Tool</h3>
+                        <div class="flex gap-2">
+                            <button onclick="duplicateTool()" class="p-2 text-slate-400 hover:text-white transition-colors" title="Duplicate">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteTool()" class="p-2 text-red-400 hover:text-red-300 transition-colors" title="Delete">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-300 mb-2">Tool Name</label>
+                                <input type="text" id="toolName" placeholder="search_repositories"
+                                    class="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none mono text-sm"
+                                    oninput="updateTool()">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-300 mb-2">Category</label>
+                                <select id="toolCategory" onchange="updateTool()"
+                                    class="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm">
+                                    <option value="search">Search</option>
+                                    <option value="create">Create</option>
+                                    <option value="update">Update</option>
+                                    <option value="delete">Delete</option>
+                                    <option value="read">Read</option>
+                                    <option value="utility">Utility</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Description</label>
+                            <input type="text" id="toolDescription" placeholder="What this tool does and when to use it..."
+                                class="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm"
+                                oninput="updateTool()">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="block text-sm font-medium text-slate-300">Parameters (JSON Schema)</label>
+                                <button onclick="addParameter()" class="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1">
+                                    <i data-lucide="plus" class="w-3 h-3"></i>
+                                    Add Param
+                                </button>
+                            </div>
+                            <div id="parametersList" class="space-y-2 mb-2">
+                                <!-- Parameters added here -->
+                            </div>
+                            <textarea id="toolSchema" rows="6" 
+                                class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none mono text-xs resize-none"
+                                oninput="updateTool()"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Implementation Code</label>
+                            <div class="relative">
+                                <textarea id="toolImplementation" rows="10" 
+                                    class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none mono text-xs resize-none"
+                                    placeholder="// Your tool implementation logic here..."></textarea>
+                                <div class="absolute top-2 right-2 flex gap-1">
+                                    <button onclick="insertCodeSnippet('fetch')" class="px-2 py-1 bg-slate-800 rounded text-xs hover:bg-slate-700 transition-colors">fetch</button>
+                                    <button onclick="insertCodeSnippet('error')" class="px-2 py-1 bg-slate-800 rounded text-xs hover:bg-slate-700 transition-colors">error</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="toolEmptyState" class="glass-panel rounded-2xl p-12 text-center">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-800 flex items-center justify-center">
+                        <i data-lucide="hammer" class="w-8 h-8 text-slate-600"></i>
+                    </div>
+                    <h3 class="text-lg font-medium text-slate-300 mb-2">No Tools Defined</h3>
+                    <p class="text-sm text-slate-400 mb-4">Add your first tool to enable AI actions</p>
+                    <button onclick="addTool()" class="px-4 py-2 bg-purple-600 rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors">
+                        Create Tool
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Resources -->
+        <div id="step3-content" class="step-content hidden grid lg:grid-cols-2 gap-8" role="tabpanel" aria-labelledby="tab3" aria-hidden="true" hidden>
+            <div class="space-y-6">
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i data-lucide="folder" class="w-5 h-5 text-blue-400"></i>
+                            Resources
+                        </h2>
+                        <button onclick="addResource()" class="px-3 py-1.5 bg-blue-600 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-1">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Add Resource
+                        </button>
+                    </div>
+                    <p class="text-sm text-slate-400 mb-4">Resources expose data that the AI can read.</p>
+                    
+                    <div id="resourcesList" class="space-y-2">
+                        <!-- Resources added here -->
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-5 h-5 text-green-400"></i>
+                            Resource Templates
+                        </h2>
+                        <button onclick="addResourceTemplate()" class="px-3 py-1.5 bg-green-600 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors flex items-center gap-1">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Add Template
+                        </button>
+                    </div>
+                    <p class="text-sm text-slate-400 mb-4">Dynamic resources with URI parameters.</p>
+                    
+                    <div id="resourceTemplatesList" class="space-y-2">
+                        <!-- Templates added here -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div id="resourceEditor" class="glass-panel rounded-2xl p-6 hidden">
+                    <h3 class="text-lg font-bold mb-4">Edit Resource</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">URI</label>
+                            <input type="text" id="resourceUri" placeholder="file:///logs/app.log"
+                                class="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none mono text-sm"
+                                oninput="updateResource()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Name</label>
+                            <input type="text" id="resourceName" placeholder="Application Logs"
+                                class="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                                oninput="updateResource()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">MIME Type</label>
+                            <select id="resourceMimeType" onchange="updateResource()"
+                                class="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                                <option value="text/plain">text/plain</option>
+                                <option value="text/markdown">text/markdown</option>
+                                <option value="application/json">application/json</option>
+                                <option value="text/html">text/html</option>
+                                <option value="application/octet-stream">application/octet-stream</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Description</label>
+                            <textarea id="resourceDescription" rows="3"
+                                class="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm resize-none"
+                                oninput="updateResource()"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="resourceEmptyState" class="glass-panel rounded-2xl p-12 text-center">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-800 flex items-center justify-center">
+                        <i data-lucide="folder" class="w-8 h-8 text-slate-600"></i>
+                    </div>
+                    <h3 class="text-lg font-medium text-slate-300 mb-2">No Resources Defined</h3>
+                    <p class="text-sm text-slate-400">Add resources to expose data to the AI</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Build & Test -->
+        <div id="step4-content" class="step-content hidden space-y-6" role="tabpanel" aria-labelledby="tab4" aria-hidden="true" hidden>
+            <div class="grid lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 space-y-6 min-w-0">
+                    <div class="glass-panel rounded-2xl p-6">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+                            <h2 class="text-xl font-bold flex items-center gap-2">
+                                <i data-lucide="terminal" class="w-5 h-5 text-green-400"></i>
+                                Generated Code
+                            </h2>
+                            <div class="flex flex-wrap gap-2 sm:justify-end">
+                                <button onclick="copyCode()" class="px-3 py-1.5 bg-slate-800 rounded-lg text-sm hover:bg-slate-700 transition-colors flex items-center gap-1">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                    Copy
+                                </button>
+                                <button onclick="downloadCode()" class="px-3 py-1.5 bg-slate-800 rounded-lg text-sm hover:bg-slate-700 transition-colors flex items-center gap-1">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    Download
+                                </button>
+                            </div>
+                        </div>
+                        <div class="code-block rounded-lg p-4 overflow-x-auto max-h-96 overflow-y-auto">
+                            <pre class="mono text-xs leading-relaxed" id="finalCode"><code><span class="syntax-comment">// Generated MCP Server will appear here</span></code></pre>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-6">
+                        <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                            <i data-lucide="package" class="w-5 h-5 text-purple-400"></i>
+                            Package Configuration
+                        </h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="p-4 bg-slate-900/50 rounded-lg">
+                                <div class="text-xs text-slate-400 mb-1">package.json</div>
+                                <div class="mono text-xs text-green-400">✓ Generated</div>
+                            </div>
+                            <div class="p-4 bg-slate-900/50 rounded-lg">
+                                <div class="text-xs text-slate-400 mb-1">tsconfig.json</div>
+                                <div class="mono text-xs text-green-400">✓ Generated</div>
+                            </div>
+                            <div class="p-4 bg-slate-900/50 rounded-lg">
+                                <div class="text-xs text-slate-400 mb-1">README.md</div>
+                                <div class="mono text-xs text-green-400">✓ Generated</div>
+                            </div>
+                            <div class="p-4 bg-slate-900/50 rounded-lg">
+                                <div class="text-xs text-slate-400 mb-1">Dockerfile</div>
+                                <div class="mono text-xs text-slate-400">Optional</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-6 min-w-0">
+                    <div class="glass-panel rounded-2xl p-6">
+                        <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                            <i data-lucide="play" class="w-5 h-5 text-green-400"></i>
+                            Test Server
+                        </h2>
+                        
+                        <div class="space-y-4">
+                            <div class="p-4 bg-slate-900/50 rounded-lg border border-slate-700">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                                    <span class="text-sm font-medium">Inspector Mode</span>
+                                </div>
+                                <p class="text-xs text-slate-400 mb-3">Test your server with the MCP Inspector</p>
+                                <button onclick="launchInspector()" class="w-full py-2 bg-green-600 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
+                                    Launch Inspector
+                                </button>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="text-sm font-medium text-slate-300">Test Command</label>
+                                <div class="relative">
+                                    <code class="block p-3 bg-slate-900 rounded-lg mono text-xs text-slate-300 max-w-full overflow-x-auto break-words" id="testCommand">
+                                        npx @modelcontextprotocol/inspector node dist/index.js
+                                    </code>
+                                    <button onclick="copyTestCommand()" class="absolute top-2 right-2 p-1 text-slate-400 hover:text-white">
+                                        <i data-lucide="copy" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="text-sm font-medium text-slate-300">Installation</label>
+                                <div class="relative">
+                                    <code class="block p-3 bg-slate-900 rounded-lg mono text-xs text-slate-300 max-w-full overflow-x-auto break-words" id="installCommand">
+                                        npm install && npm run build
+                                    </code>
+                                    <button onclick="copyInstallCommand()" class="absolute top-2 right-2 p-1 text-slate-400 hover:text-white">
+                                        <i data-lucide="copy" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-6">
+                        <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                            <i data-lucide="rocket" class="w-5 h-5 text-orange-400"></i>
+                            Deploy
+                        </h2>
+                        <div class="space-y-3">
+                            <button onclick="deployTo('claude')" class="w-full p-3 bg-slate-900/50 rounded-lg border border-slate-700 hover:border-purple-500/50 hover:bg-slate-900 transition-all text-left flex items-center gap-3">
+                                <i data-lucide="message-square" class="w-5 h-5 text-purple-400"></i>
+                                <div>
+                                    <div class="font-medium text-sm">Claude Desktop</div>
+                                    <div class="text-xs text-slate-400">Add to claude_desktop_config.json</div>
+                                </div>
+                            </button>
+                            <button onclick="deployTo('cursor')" class="w-full p-3 bg-slate-900/50 rounded-lg border border-slate-700 hover:border-blue-500/50 hover:bg-slate-900 transition-all text-left flex items-center gap-3">
+                                <i data-lucide="code" class="w-5 h-5 text-blue-400"></i>
+                                <div>
+                                    <div class="font-medium text-sm">Cursor IDE</div>
+                                    <div class="text-xs text-slate-400">Add to Cursor settings</div>
+                                </div>
+                            </button>
+                            <button onclick="deployTo('vscode')" class="w-full p-3 bg-slate-900/50 rounded-lg border border-slate-700 hover:border-blue-500/50 hover:bg-slate-900 transition-all text-left flex items-center gap-3">
+                                <i data-lucide="brackets" class="w-5 h-5 text-blue-400"></i>
+                                <div>
+                                    <div class="font-medium text-sm">VS Code</div>
+                                    <div class="text-xs text-slate-400">Add to settings.json</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Template Gallery Modal -->
+    <div id="templateModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeTemplateGallery()"></div>
+        <div class="absolute inset-4 md:inset-10 bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden flex flex-col">
+            <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+                <h2 class="text-2xl font-bold">Template Gallery</h2>
+                <button onclick="closeTemplateGallery()" class="p-2 hover:bg-slate-800 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6">
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4" id="templateGrid">
+                    <!-- Templates populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deploy Modal -->
+    <div id="deployModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeDeployModal()"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-slate-900 rounded-2xl border border-slate-700 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold" id="deployTitle">Deploy Configuration</h3>
+                <button onclick="closeDeployModal()" class="p-2 hover:bg-slate-800 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <p class="text-sm text-slate-400">Add this configuration to your settings file:</p>
+                <div class="relative">
+                    <pre class="code-block rounded-lg p-4 overflow-x-auto mono text-xs" id="deployConfig"></pre>
+                    <button onclick="copyDeployConfig()" class="absolute top-2 right-2 px-3 py-1 bg-slate-800 rounded text-xs hover:bg-slate-700 transition-colors">
+                        Copy
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // State management
+        let currentStep = 1;
+        let tools = [];
+        let resources = [];
+        let resourceTemplates = [];
+        let currentToolIndex = -1;
+        let currentResourceIndex = -1;
+
+        function escapeHtml(value) {
+            const text = String(value ?? '');
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            };
+            return text.replace(/[&<>"']/g, (char) => map[char]);
+        }
+
+        // Templates data
+        const templates = {
+            filesystem: {
+                name: 'File System Server',
+                description: 'Read and write files with directory listing',
+                tools: [
+                    {
+                        name: 'read_file',
+                        description: 'Read the contents of a file',
+                        category: 'read',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                path: { type: 'string', description: 'Path to the file' }
+                            },
+                            required: ['path']
+                        }
+                    },
+                    {
+                        name: 'write_file',
+                        description: 'Write content to a file',
+                        category: 'create',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                path: { type: 'string', description: 'Path to the file' },
+                                content: { type: 'string', description: 'Content to write' }
+                            },
+                            required: ['path', 'content']
+                        }
+                    },
+                    {
+                        name: 'list_directory',
+                        description: 'List contents of a directory',
+                        category: 'read',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                path: { type: 'string', description: 'Directory path' }
+                            },
+                            required: ['path']
+                        }
+                    }
+                ]
+            },
+            database: {
+                name: 'PostgreSQL Server',
+                description: 'Execute SQL queries and manage database',
+                tools: [
+                    {
+                        name: 'execute_query',
+                        description: 'Execute a SQL SELECT query',
+                        category: 'read',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                query: { type: 'string', description: 'SQL query to execute' }
+                            },
+                            required: ['query']
+                        }
+                    },
+                    {
+                        name: 'execute_command',
+                        description: 'Execute INSERT, UPDATE, or DELETE',
+                        category: 'update',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                command: { type: 'string', description: 'SQL command' }
+                            },
+                            required: ['command']
+                        }
+                    }
+                ]
+            },
+            api: {
+                name: 'REST API Server',
+                description: 'Make HTTP requests to external APIs',
+                tools: [
+                    {
+                        name: 'http_get',
+                        description: 'Make a GET request',
+                        category: 'read',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                url: { type: 'string', description: 'URL to fetch' },
+                                headers: { type: 'object', description: 'Optional headers' }
+                            },
+                            required: ['url']
+                        }
+                    },
+                    {
+                        name: 'http_post',
+                        description: 'Make a POST request',
+                        category: 'create',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                url: { type: 'string', description: 'URL to post to' },
+                                body: { type: 'object', description: 'Request body' },
+                                headers: { type: 'object', description: 'Optional headers' }
+                            },
+                            required: ['url', 'body']
+                        }
+                    }
+                ]
+            },
+            github: {
+                name: 'GitHub Server',
+                description: 'Interact with GitHub repositories',
+                tools: [
+                    {
+                        name: 'search_repos',
+                        description: 'Search for repositories',
+                        category: 'search',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                query: { type: 'string', description: 'Search query' }
+                            },
+                            required: ['query']
+                        }
+                    },
+                    {
+                        name: 'get_repo',
+                        description: 'Get repository details',
+                        category: 'read',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                owner: { type: 'string', description: 'Repository owner' },
+                                repo: { type: 'string', description: 'Repository name' }
+                            },
+                            required: ['owner', 'repo']
+                        }
+                    },
+                    {
+                        name: 'create_issue',
+                        description: 'Create a new issue',
+                        category: 'create',
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                owner: { type: 'string', description: 'Repository owner' },
+                                repo: { type: 'string', description: 'Repository name' },
+                                title: { type: 'string', description: 'Issue title' },
+                                body: { type: 'string', description: 'Issue body' }
+                            },
+                            required: ['owner', 'repo', 'title']
+                        }
+                    }
+                ]
+            }
+        };
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function setStep(step) {
+            document.querySelectorAll('.step-content').forEach(el => {
+                el.classList.add('hidden');
+                el.setAttribute('aria-hidden', 'true');
+                el.setAttribute('hidden', '');
+            });
+            document.querySelectorAll('.step-tab').forEach(tab => {
+                const tabStep = Number(tab.dataset.step || 0);
+                const isActive = tabStep === step;
+                tab.classList.toggle('tab-active', isActive);
+                tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
+
+            const stepContent = document.getElementById(`step${step}-content`);
+            if (stepContent) {
+                stepContent.classList.remove('hidden');
+                stepContent.removeAttribute('hidden');
+                stepContent.setAttribute('aria-hidden', 'false');
+            }
+
+            currentStep = step;
+
+            const mobileIndicator = document.getElementById('mobileStepIndicator');
+            if (mobileIndicator) {
+                mobileIndicator.textContent = `${step}/4`;
+            }
+
+            const scrollContainer = document.querySelector('main.app-scroll');
+            if (scrollContainer) {
+                scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            if (step === 4) {
+                generateFinalCode();
+            }
+        }
+
+        function updatePreview() {
+            const nameInput = document.getElementById('serverName').value || 'example-server';
+            const safeName = escapeHtml(nameInput);
+            const runtime = document.getElementById('runtime').value;
+            const enableTools = document.getElementById('enableTools').checked;
+            const enableResources = document.getElementById('enableResources').checked;
+            
+            let code = '';
+            
+            if (runtime === 'node') {
+                code = `<span class="syntax-comment">// ${safeName} - MCP Server</span>
+<span class="syntax-keyword">import</span> { <span class="syntax-function">Server</span> } <span class="syntax-keyword">from</span> <span class="syntax-string">'@modelcontextprotocol/sdk/server/index.js'</span>;
+<span class="syntax-keyword">import</span> { <span class="syntax-function">StdioServerTransport</span> } <span class="syntax-keyword">from</span> <span class="syntax-string">'@modelcontextprotocol/sdk/server/stdio.js'</span>;
+
+<span class="syntax-keyword">const</span> server = <span class="syntax-keyword">new</span> <span class="syntax-function">Server</span>(
+  {
+    name: <span class="syntax-string">"${safeName}"</span>,
+    version: <span class="syntax-string">"1.0.0"</span>,
+  },
+  {
+    capabilities: {${enableTools ? `
+      tools: {},` : ''}${enableResources ? `
+      resources: {},` : ''}
+    },
+  }
+);
+
+<span class="syntax-comment">// Server logic here...</span>
+
+<span class="syntax-keyword">const</span> transport = <span class="syntax-keyword">new</span> <span class="syntax-function">StdioServerTransport</span>();
+<span class="syntax-keyword">await</span> server.<span class="syntax-function">connect</span>(transport);`;
+            } else if (runtime === 'python') {
+                code = `<span class="syntax-comment"># ${safeName} - MCP Server</span>
+<span class="syntax-keyword">from</span> mcp.server <span class="syntax-keyword">import</span> Server
+<span class="syntax-keyword">from</span> mcp.server.stdio <span class="syntax-keyword">import</span> stdio_server
+
+app = <span class="syntax-function">Server</span>(<span class="syntax-string">"${safeName}"</span>)
+
+<span class="syntax-comment"># Server logic here...</span>
+
+<span class="syntax-keyword">async def</span> <span class="syntax-function">main</span>():
+    <span class="syntax-keyword">async with</span> <span class="syntax-function">stdio_server</span>() <span class="syntax-keyword">as</span> (read_stream, write_stream):
+        <span class="syntax-keyword">await</span> app.<span class="syntax-function">run</span>(
+            read_stream,
+            write_stream,
+            app.<span class="syntax-function">create_initialization_options</span>(),
+        )`;
+            }
+            
+            document.getElementById('codePreview').innerHTML = `<code>${code}</code>`;
+            updateCommands();
+        }
+
+        function updateCommands() {
+            const runtime = document.getElementById('runtime').value;
+            const previewFilename = document.getElementById('previewFilename');
+            const testCommand = document.getElementById('testCommand');
+            const installCommand = document.getElementById('installCommand');
+
+            if (previewFilename) {
+                previewFilename.textContent = runtime === 'python' ? 'server.py' : 'server.ts';
+            }
+
+            if (testCommand) {
+                testCommand.textContent = runtime === 'python'
+                    ? 'npx @modelcontextprotocol/inspector python3 dist/index.py'
+                    : 'npx @modelcontextprotocol/inspector node dist/index.js';
+            }
+
+            if (installCommand) {
+                installCommand.textContent = runtime === 'python'
+                    ? 'pip install -r requirements.txt'
+                    : 'npm install && npm run build';
+            }
+        }
+
+        function addTool() {
+            const tool = {
+                name: `tool_${tools.length + 1}`,
+                description: '',
+                category: 'utility',
+                schema: {
+                    type: 'object',
+                    properties: {},
+                    required: []
+                },
+                implementation: '// TODO: Implement tool logic\\nreturn {\\n  content: [{ type: "text", text: "Result" }]\\n};'
+            };
+            tools.push(tool);
+            renderToolsList();
+            editTool(tools.length - 1);
+        }
+
+        function renderToolsList() {
+            const list = document.getElementById('toolsList');
+            if (tools.length === 0) {
+                list.innerHTML = '';
+                return;
+            }
+            
+            list.innerHTML = tools.map((tool, index) => `
+                <div onclick="editTool(${index})" 
+                     class="p-3 bg-slate-900/50 rounded-lg cursor-pointer hover:bg-slate-900 transition-all border ${index === currentToolIndex ? 'border-purple-500' : 'border-slate-700'}">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="wrench" class="w-4 h-4 text-purple-400"></i>
+                            <span class="font-medium text-sm mono">${escapeHtml(tool.name)}</span>
+                        </div>
+                        <span class="text-xs px-2 py-0.5 bg-slate-800 rounded-full text-slate-400">${escapeHtml(tool.category)}</span>
+                    </div>
+                    <div class="text-xs text-slate-400 mt-1 truncate">${escapeHtml(tool.description || 'No description')}</div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function editTool(index) {
+            currentToolIndex = index;
+            const tool = tools[index];
+            
+            document.getElementById('toolEditor').classList.remove('hidden');
+            document.getElementById('toolEmptyState').classList.add('hidden');
+            
+            document.getElementById('editingToolName').textContent = `Edit: ${tool.name}`;
+            document.getElementById('toolName').value = tool.name;
+            document.getElementById('toolCategory').value = tool.category;
+            document.getElementById('toolDescription').value = tool.description;
+            document.getElementById('toolSchema').value = JSON.stringify(tool.schema, null, 2);
+            document.getElementById('toolImplementation').value = tool.implementation;
+            
+            renderToolsList();
+        }
+
+        function updateTool() {
+            if (currentToolIndex < 0) return;
+            
+            const tool = tools[currentToolIndex];
+            tool.name = document.getElementById('toolName').value;
+            tool.category = document.getElementById('toolCategory').value;
+            tool.description = document.getElementById('toolDescription').value;
+            
+            try {
+                tool.schema = JSON.parse(document.getElementById('toolSchema').value);
+            } catch (e) {
+                // Invalid JSON, ignore
+            }
+            
+            tool.implementation = document.getElementById('toolImplementation').value;
+            
+            renderToolsList();
+        }
+
+        function deleteTool() {
+            if (currentToolIndex < 0) return;
+            tools.splice(currentToolIndex, 1);
+            currentToolIndex = -1;
+            document.getElementById('toolEditor').classList.add('hidden');
+            document.getElementById('toolEmptyState').classList.remove('hidden');
+            renderToolsList();
+        }
+
+        function duplicateTool() {
+            if (currentToolIndex < 0) return;
+            const tool = JSON.parse(JSON.stringify(tools[currentToolIndex]));
+            tool.name = `${tool.name}_copy`;
+            tools.push(tool);
+            renderToolsList();
+            editTool(tools.length - 1);
+        }
+
+        function addParameter() {
+            if (currentToolIndex < 0) return;
+            const name = prompt('Parameter name:');
+            if (!name) return;
+            
+            const tool = tools[currentToolIndex];
+            tool.schema.properties[name] = {
+                type: 'string',
+                description: ''
+            };
+            document.getElementById('toolSchema').value = JSON.stringify(tool.schema, null, 2);
+            updateTool();
+        }
+
+        function insertCodeSnippet(type) {
+            const textarea = document.getElementById('toolImplementation');
+            const snippets = {
+                fetch: `const response = await fetch('https://api.example.com/endpoint', {
+  method: 'GET',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+if (!response.ok) {
+  throw new Error(\`HTTP error! status: \${response.status}\`);
+}
+
+const data = await response.json();
+return {
+  content: [{ type: "text", text: JSON.stringify(data, null, 2) }]
+};`,
+                error: `try {
+  // Your logic here
+} catch (error) {
+  return {
+    content: [{ type: "text", text: \`Error: \${error.message}\` }],
+    isError: true
+  };
+}`
+            };
+            
+            textarea.value = snippets[type];
+            updateTool();
+        }
+
+        function addResource() {
+            const resource = {
+                uri: `resource://${resources.length + 1}`,
+                name: `Resource ${resources.length + 1}`,
+                mimeType: 'text/plain',
+                description: ''
+            };
+            resources.push(resource);
+            renderResourcesList();
+            editResource(resources.length - 1);
+        }
+
+        function renderResourcesList() {
+            const list = document.getElementById('resourcesList');
+            if (resources.length === 0) {
+                list.innerHTML = '<div class="text-sm text-slate-500 text-center py-4">No resources yet</div>';
+                return;
+            }
+            
+            list.innerHTML = resources.map((res, index) => `
+                <div onclick="editResource(${index})" 
+                     class="p-3 bg-slate-900/50 rounded-lg cursor-pointer hover:bg-slate-900 transition-all border ${index === currentResourceIndex ? 'border-blue-500' : 'border-slate-700'}">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="file" class="w-4 h-4 text-blue-400"></i>
+                                <span class="font-medium text-sm">${escapeHtml(res.name)}</span>
+                            </div>
+                            <div class="text-xs text-slate-400 mt-1 mono truncate">${escapeHtml(res.uri)}</div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="addResourceFromCard(event)" class="p-1.5 rounded-md bg-slate-800/70 hover:bg-slate-800 text-blue-300" aria-label="Add resource">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteResource(event, ${index})" class="p-1.5 rounded-md bg-slate-800/70 hover:bg-slate-800 text-rose-300" aria-label="Delete resource">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function editResource(index) {
+            currentResourceIndex = index;
+            const res = resources[index];
+            
+            document.getElementById('resourceEditor').classList.remove('hidden');
+            document.getElementById('resourceEmptyState').classList.add('hidden');
+            
+            document.getElementById('resourceUri').value = res.uri;
+            document.getElementById('resourceName').value = res.name;
+            document.getElementById('resourceMimeType').value = res.mimeType;
+            document.getElementById('resourceDescription').value = res.description;
+            
+            renderResourcesList();
+        }
+
+        function addResourceFromCard(event) {
+            if (event) event.stopPropagation();
+            addResource();
+        }
+
+        function deleteResource(event, index) {
+            if (event) event.stopPropagation();
+            if (!resources[index]) return;
+            resources.splice(index, 1);
+
+            if (resources.length === 0) {
+                currentResourceIndex = -1;
+                document.getElementById('resourceEditor').classList.add('hidden');
+                document.getElementById('resourceEmptyState').classList.remove('hidden');
+                renderResourcesList();
+                return;
+            }
+
+            if (currentResourceIndex === index) {
+                const nextIndex = Math.min(index, resources.length - 1);
+                editResource(nextIndex);
+                return;
+            }
+
+            if (currentResourceIndex > index) {
+                currentResourceIndex -= 1;
+            }
+            renderResourcesList();
+        }
+
+        function updateResource() {
+            if (currentResourceIndex < 0) return;
+            
+            const res = resources[currentResourceIndex];
+            res.uri = document.getElementById('resourceUri').value;
+            res.name = document.getElementById('resourceName').value;
+            res.mimeType = document.getElementById('resourceMimeType').value;
+            res.description = document.getElementById('resourceDescription').value;
+            
+            renderResourcesList();
+        }
+
+        function addResourceTemplate() {
+            const template = {
+                uriTemplate: `resource://{id}/${resourceTemplates.length + 1}`,
+                name: `Template ${resourceTemplates.length + 1}`,
+                mimeType: 'text/plain',
+                description: ''
+            };
+            resourceTemplates.push(template);
+            renderResourceTemplatesList();
+        }
+
+        function renderResourceTemplatesList() {
+            const list = document.getElementById('resourceTemplatesList');
+            if (!list) return;
+
+            if (resourceTemplates.length === 0) {
+                list.innerHTML = '<div class="text-sm text-slate-500 text-center py-4">No templates yet</div>';
+                return;
+            }
+
+            list.innerHTML = resourceTemplates.map((template, index) => `
+                <div class="p-4 bg-slate-900/50 rounded-lg border border-slate-700 space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">URI Template</label>
+                        <input type="text" value="${escapeHtml(template.uriTemplate)}"
+                            oninput="updateResourceTemplate(${index}, 'uriTemplate', this.value)"
+                            class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-green-500 outline-none mono text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Name</label>
+                        <input type="text" value="${escapeHtml(template.name)}"
+                            oninput="updateResourceTemplate(${index}, 'name', this.value)"
+                            class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">MIME Type</label>
+                        <select onchange="updateResourceTemplate(${index}, 'mimeType', this.value)"
+                            class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-xs">
+                            <option value="text/plain" ${template.mimeType === 'text/plain' ? 'selected' : ''}>text/plain</option>
+                            <option value="text/markdown" ${template.mimeType === 'text/markdown' ? 'selected' : ''}>text/markdown</option>
+                            <option value="application/json" ${template.mimeType === 'application/json' ? 'selected' : ''}>application/json</option>
+                            <option value="text/html" ${template.mimeType === 'text/html' ? 'selected' : ''}>text/html</option>
+                            <option value="application/octet-stream" ${template.mimeType === 'application/octet-stream' ? 'selected' : ''}>application/octet-stream</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Description</label>
+                        <textarea rows="2"
+                            oninput="updateResourceTemplate(${index}, 'description', this.value)"
+                            class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-xs resize-none">${escapeHtml(template.description)}</textarea>
+                    </div>
+                    <div class="flex items-center justify-end gap-2">
+                        <button onclick="addResourceTemplateFromCard(event)" class="px-2 py-1 rounded-md bg-slate-800/70 hover:bg-slate-800 text-green-300 text-xs font-medium inline-flex items-center gap-1" aria-label="Add template">
+                            <i data-lucide="plus" class="w-3 h-3"></i>
+                            Add
+                        </button>
+                        <button onclick="deleteResourceTemplate(event, ${index})" class="px-2 py-1 rounded-md bg-slate-800/70 hover:bg-slate-800 text-rose-300 text-xs font-medium inline-flex items-center gap-1" aria-label="Delete template">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function addResourceTemplateFromCard(event) {
+            if (event) event.stopPropagation();
+            addResourceTemplate();
+        }
+
+        function deleteResourceTemplate(event, index) {
+            if (event) event.stopPropagation();
+            if (!resourceTemplates[index]) return;
+            resourceTemplates.splice(index, 1);
+            renderResourceTemplatesList();
+        }
+
+        function updateResourceTemplate(index, field, value) {
+            if (!resourceTemplates[index]) return;
+            resourceTemplates[index][field] = value;
+        }
+
+        function loadTemplate(templateKey) {
+            const template = templates[templateKey];
+            if (!template) return;
+            
+            document.getElementById('serverName').value = template.name.toLowerCase().replace(/\s+/g, '-');
+            document.getElementById('serverDescription').value = template.description;
+            
+            tools = JSON.parse(JSON.stringify(template.tools));
+            tools.forEach(t => {
+                t.implementation = `// Implement ${t.name}\\nreturn {\\n  content: [{ type: "text", text: "Result from ${t.name}" }]\\n};`;
+            });
+            
+            updatePreview();
+            renderToolsList();
+            
+            // Move to step 2
+            setStep(2);
+        }
+
+        function showTemplateGallery() {
+            const grid = document.getElementById('templateGrid');
+            grid.innerHTML = Object.entries(templates).map(([key, template]) => `
+                <div onclick="loadTemplate('${key}'); closeTemplateGallery();" 
+                     class="p-6 bg-slate-800 rounded-xl border border-slate-700 hover:border-purple-500/50 hover:bg-slate-750 cursor-pointer transition-all group">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="${getTemplateIcon(key)}" class="w-6 h-6 text-purple-400"></i>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2">${template.name}</h3>
+                    <p class="text-sm text-slate-400 mb-4">${template.description}</p>
+                    <div class="flex flex-wrap gap-2">
+                        ${template.tools.map(t => `<span class="text-xs px-2 py-1 bg-slate-900 rounded-full text-slate-300">${t.name}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+            
+            document.getElementById('templateModal').classList.remove('hidden');
+        }
+
+        function getTemplateIcon(key) {
+            const icons = {
+                filesystem: 'folder-open',
+                database: 'database',
+                api: 'globe',
+                github: 'github'
+            };
+            return icons[key] || 'box';
+        }
+
+        function closeTemplateGallery() {
+            document.getElementById('templateModal').classList.add('hidden');
+        }
+
+        function generateFinalCode() {
+            const nameInput = document.getElementById('serverName').value || 'my-mcp-server';
+            const descriptionInput = document.getElementById('serverDescription').value;
+            const runtime = document.getElementById('runtime').value;
+            
+            const safeName = escapeHtml(nameInput);
+            const safeDescription = escapeHtml(descriptionInput);
+            
+            let code = '';
+            
+            if (runtime === 'node') {
+                code = generateNodeCode(safeName, safeDescription);
+            } else if (runtime === 'python') {
+                code = generatePythonCode(safeName, safeDescription);
+            }
+            
+            document.getElementById('finalCode').innerHTML = `<code>${code}</code>`;
+            updateCommands();
+        }
+
+        function generateNodeCode(name, description) {
+            const rawClassName = name.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join('');
+            const className = rawClassName.replace(/[^A-Za-z0-9]/g, '') + 'Server';
+
+            const toolEntries = tools.map(tool => {
+                const safeToolName = escapeHtml(tool.name);
+                const safeToolDescription = escapeHtml(tool.description || '');
+                const schema = escapeHtml(JSON.stringify(tool.schema)).replace(/&quot;/g, "'");
+                return `
+          {
+            name: <span class="syntax-string">"${safeToolName}"</span>,
+            description: <span class="syntax-string">"${safeToolDescription}"</span>,
+            inputSchema: ${schema},
+          }`;
+            }).join(',');
+
+            const toolCases = tools.map(tool => {
+                const safeToolName = escapeHtml(tool.name);
+                return `
+          <span class="syntax-keyword">case</span> <span class="syntax-string">"${safeToolName}"</span>:
+            <span class="syntax-keyword">return await this</span>.<span class="syntax-function">${safeToolName.replace(/[^A-Za-z0-9_]/g, '')}</span>(args);`;
+            }).join('');
+
+            const toolHandlers = tools.map(tool => {
+                const safeMethodName = escapeHtml(tool.name).replace(/[^A-Za-z0-9_]/g, '');
+                const implementation = escapeHtml(tool.implementation || '').replace(/\n/g, '\n    ');
+                return `
+
+  <span class="syntax-keyword">async</span> <span class="syntax-function">${safeMethodName}</span>(args) {
+    ${implementation}
+  }`;
+            }).join('');
+
+            return `<span class="syntax-comment">#!/usr/bin/env node</span>
+<span class="syntax-comment">/**
+ * ${name}
+ * ${description || 'MCP Server'}
+ */</span>
+
+<span class="syntax-keyword">import</span> { <span class="syntax-function">Server</span> } <span class="syntax-keyword">from</span> <span class="syntax-string">"@modelcontextprotocol/sdk/server/index.js"</span>;
+<span class="syntax-keyword">import</span> { <span class="syntax-function">StdioServerTransport</span> } <span class="syntax-keyword">from</span> <span class="syntax-string">"@modelcontextprotocol/sdk/server/stdio.js"</span>;
+<span class="syntax-keyword">import</span> { 
+  <span class="syntax-function">CallToolRequestSchema</span>,
+  <span class="syntax-function">ListToolsRequestSchema</span>,
+} <span class="syntax-keyword">from</span> <span class="syntax-string">"@modelcontextprotocol/sdk/types.js"</span>;
+
+<span class="syntax-keyword">class</span> <span class="syntax-function">${className}</span> {
+  <span class="syntax-keyword">constructor</span>() {
+    <span class="syntax-keyword">this</span>.server = <span class="syntax-keyword">new</span> <span class="syntax-function">Server</span>(
+      {
+        name: <span class="syntax-string">"${name}"</span>,
+        version: <span class="syntax-string">"1.0.0"</span>,
+      },
+      {
+        capabilities: {
+          tools: {},
+        },
+      }
+    );
+
+    <span class="syntax-keyword">this</span>.<span class="syntax-function">setupToolHandlers</span>();
+    
+    <span class="syntax-comment">// Error handling</span>
+    <span class="syntax-keyword">this</span>.server.<span class="syntax-function">onerror</span> = (error) => {
+      console.<span class="syntax-function">error</span>(<span class="syntax-string">"[MCP Error]"</span>, error);
+    };
+  }
+
+  <span class="syntax-function">setupToolHandlers</span>() {
+    <span class="syntax-keyword">this</span>.server.<span class="syntax-function">setRequestHandler</span>(
+      <span class="syntax-function">ListToolsRequestSchema</span>,
+      <span class="syntax-keyword">async</span> () => ({
+        tools: [${toolEntries}
+        ],
+      })
+    );
+
+    <span class="syntax-keyword">this</span>.server.<span class="syntax-function">setRequestHandler</span>(
+      <span class="syntax-function">CallToolRequestSchema</span>,
+      <span class="syntax-keyword">async</span> (request) => {
+        <span class="syntax-keyword">const</span> { name, arguments: args } = request.params;
+
+        <span class="syntax-keyword">switch</span> (name) {${toolCases}
+          
+          <span class="syntax-keyword">default</span>:
+            <span class="syntax-keyword">throw new</span> <span class="syntax-function">Error</span>(<span class="syntax-string">\`Unknown tool: \${name}\`</span>);
+        }
+      }
+    );
+  }${toolHandlers}
+
+  <span class="syntax-keyword">async</span> <span class="syntax-function">run</span>() {
+    <span class="syntax-keyword">const</span> transport = <span class="syntax-keyword">new</span> <span class="syntax-function">StdioServerTransport</span>();
+    <span class="syntax-keyword">await</span> <span class="syntax-keyword">this</span>.server.<span class="syntax-function">connect</span>(transport);
+    console.<span class="syntax-function">error</span>(<span class="syntax-string">"${name} running on stdio"</span>);
+  }
+}
+
+<span class="syntax-keyword">const</span> server = <span class="syntax-keyword">new</span> <span class="syntax-function">${className}</span>();
+server.<span class="syntax-function">run</span>().<span class="syntax-function">catch</span>(console.<span class="syntax-function">error</span>);`;
+        }
+
+        function generatePythonCode(name, description) {
+            const rawClassName = name.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join('');
+            const className = rawClassName.replace(/[^A-Za-z0-9]/g, '') + 'Server';
+
+            const toolEntries = tools.map(tool => {
+                const safeToolName = escapeHtml(tool.name || 'tool');
+                const safeToolDescription = escapeHtml(tool.description || '');
+                const safeSchema = escapeHtml(JSON.stringify(tool.schema));
+                return `
+                Tool(
+                    name=<span class="syntax-string">"${safeToolName}"</span>,
+                    description=<span class="syntax-string">"${safeToolDescription}"</span>,
+                    inputSchema=${safeSchema}
+                )`;
+            }).join(',');
+
+            const defaultToolName = escapeHtml(tools[0]?.name || 'example');
+
+            return `<span class="syntax-comment">#!/usr/bin/env python3</span>
+<span class="syntax-comment">"""
+${name}
+${description ? description : 'MCP Server'}
+"""</span>
+
+<span class="syntax-keyword">import</span> asyncio
+<span class="syntax-keyword">import</span> json
+<span class="syntax-keyword">from</span> mcp.server <span class="syntax-keyword">import</span> Server
+<span class="syntax-keyword">from</span> mcp.server.stdio <span class="syntax-keyword">import</span> stdio_server
+<span class="syntax-keyword">from</span> mcp.types <span class="syntax-keyword">import</span> TextContent, Tool
+
+<span class="syntax-keyword">class</span> <span class="syntax-function">${className}</span>:
+    <span class="syntax-keyword">def</span> <span class="syntax-function">__init__</span>(self):
+        self.app = Server(<span class="syntax-string">"${name}"</span>)
+        self._setup_handlers()
+    
+    <span class="syntax-keyword">def</span> <span class="syntax-function">_setup_handlers</span>(self):
+        @self.app.list_tools()
+        <span class="syntax-keyword">async def</span> <span class="syntax-function">list_tools</span>() -> list[Tool]:
+            <span class="syntax-keyword">return</span> [${toolEntries}
+            ]
+        
+        @self.app.call_tool()
+        <span class="syntax-keyword">async def</span> <span class="syntax-function">call_tool</span>(name: str, arguments: dict):
+            <span class="syntax-keyword">if</span> name == <span class="syntax-string">"${defaultToolName}"</span>:
+                <span class="syntax-keyword">return</span> [TextContent(type=<span class="syntax-string">"text"</span>, text=<span class="syntax-string">"Result"</span>)]
+            <span class="syntax-keyword">raise</span> ValueError(<span class="syntax-string">f"Unknown tool: {name}"</span>)
+    
+    <span class="syntax-keyword">async def</span> <span class="syntax-function">run</span>(self):
+        <span class="syntax-keyword">async with</span> stdio_server() <span class="syntax-keyword">as</span> (read_stream, write_stream):
+            <span class="syntax-keyword">await</span> self.app.run(
+                read_stream,
+                write_stream,
+                self.app.create_initialization_options(),
+            )
+
+<span class="syntax-keyword">if</span> __name__ == <span class="syntax-string">"__main__"</span>:
+    server = ${className}()
+    asyncio.<span class="syntax-function">run</span>(server.<span class="syntax-function">run</span>())`;
+        }
+
+        async function copyCode() {
+            const code = document.getElementById('finalCode').textContent;
+            await doufu.clipboard.write(code);
+            showToast('Code copied to clipboard!');
+        }
+
+        function downloadCode() {
+            const name = document.getElementById('serverName').value || 'mcp-server';
+            const code = document.getElementById('finalCode').textContent;
+            const blob = new Blob([code], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `index.${document.getElementById('runtime').value === 'python' ? 'py' : 'ts'}`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File downloaded!');
+        }
+
+        function exportProject() {
+            const nameInput = document.getElementById('serverName').value || 'my-mcp-server';
+            const runtime = document.getElementById('runtime').value;
+            const usePython = runtime === 'python';
+            const extension = usePython ? 'py' : 'ts';
+            const projectName = nameInput.trim() || 'my-mcp-server';
+            const sanitizedName = projectName.replace(/[^a-z0-9-_]/gi, '-').replace(/-+/g, '-').replace(/^[-_]+|[-_]+$/g, '');
+            const finalName = sanitizedName || 'my-mcp-server';
+            const code = document.getElementById('finalCode').textContent.trim();
+            const zip = new JSZip();
+            const dist = zip.folder('dist');
+            dist.file(`index.${extension}`, code || (usePython ? '# Server code\n' : '// Server code\n'));
+
+            if (usePython) {
+                zip.file('requirements.txt', 'mcp\n');
+            } else {
+                zip.file('package.json', JSON.stringify({
+                    name: finalName,
+                    version: '1.0.0',
+                    type: 'module',
+                    main: 'dist/index.js',
+                    scripts: {
+                        build: 'tsc',
+                        start: 'node dist/index.js'
+                    },
+                    dependencies: {
+                        '@modelcontextprotocol/sdk': '^1.0.0'
+                    },
+                    devDependencies: {
+                        typescript: '^5.0.0'
+                    }
+                }, null, 2));
+                zip.file('tsconfig.json', JSON.stringify({
+                    compilerOptions: {
+                        target: 'ES2022',
+                        module: 'NodeNext',
+                        moduleResolution: 'NodeNext',
+                        outDir: 'dist',
+                        rootDir: 'src',
+                        strict: true,
+                        esModuleInterop: true,
+                        skipLibCheck: true
+                    },
+                    include: ['src/**/*']
+                }, null, 2));
+                const src = zip.folder('src');
+                src.file('index.ts', code || '// Server code\n');
+            }
+
+            const readme = `# ${finalName}\n\nGenerated with MCP Forge.\n\n## Install\n${usePython ? '```bash\npip install -r requirements.txt\n```' : '```bash\nnpm install\nnpm run build\n```'}\n\n## Run\n${usePython ? '```bash\npython3 dist/index.py\n```' : '```bash\nnode dist/index.js\n```'}\n`;
+            zip.file('README.md', readme);
+
+            zip.generateAsync({ type: 'blob' }).then((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${finalName}.zip`;
+                a.rel = 'noopener';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    URL.revokeObjectURL(url);
+                    a.remove();
+                }, 1000);
+                showToast('ZIP downloaded!');
+            });
+        }
+
+        async function launchInspector() {
+            const command = document.getElementById('testCommand').textContent.trim();
+            showToast('Inspector command copied! Paste in terminal to test.');
+            await doufu.clipboard.write(command);
+        }
+
+        async function copyTestCommand() {
+            await doufu.clipboard.write(document.getElementById('testCommand').textContent.trim());
+            showToast('Copied!');
+        }
+
+        async function copyInstallCommand() {
+            await doufu.clipboard.write(document.getElementById('installCommand').textContent.trim());
+            showToast('Copied!');
+        }
+
+        function deployTo(platform) {
+            const name = document.getElementById('serverName').value || 'my-mcp-server';
+            const runtime = document.getElementById('runtime').value;
+            const ext = runtime === 'python' ? 'py' : 'js';
+            
+            let config = '';
+            
+            if (platform === 'claude') {
+                config = `{
+  "mcpServers": {
+    "${name}": {
+      "command": "${runtime === 'python' ? 'python3' : 'node'}",
+      "args": ["/path/to/${name}/dist/index.${ext}"]
+    }
+  }
+}`;
+            } else if (platform === 'cursor') {
+                config = `{
+  "mcpServers": [
+    {
+      "name": "${name}",
+      "command": "${runtime === 'python' ? 'python3' : 'node'}",
+      "args": ["/path/to/${name}/dist/index.${ext}"]
+    }
+  ]
+}`;
+            } else if (platform === 'vscode') {
+                config = `"mcp": {
+  "servers": [
+    {
+      "name": "${name}",
+      "command": "${runtime === 'python' ? 'python3' : 'node'}",
+      "args": ["/path/to/${name}/dist/index.${ext}"]
+    }
+  ]
+}`;
+            }
+            
+            document.getElementById('deployTitle').textContent = `Deploy to ${platform.charAt(0).toUpperCase() + platform.slice(1)}`;
+            document.getElementById('deployConfig').textContent = config;
+            document.getElementById('deployModal').classList.remove('hidden');
+        }
+
+        function closeDeployModal() {
+            document.getElementById('deployModal').classList.add('hidden');
+        }
+
+        async function copyDeployConfig() {
+            await doufu.clipboard.write(document.getElementById('deployConfig').textContent);
+            showToast('Configuration copied!');
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 px-6 py-3 bg-slate-800 border border-slate-700 rounded-lg shadow-xl z-50 flex items-center gap-2 animate-in slide-in-from-bottom-2';
+            const icon = document.createElement('i');
+            icon.setAttribute('data-lucide', 'check-circle');
+            icon.className = 'w-5 h-5 text-green-400';
+            const text = document.createElement('span');
+            text.textContent = message;
+            toast.append(icon, text);
+            document.body.appendChild(toast);
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Initialize
+        updatePreview();
+        updateCommands();
+        renderToolsList();
+        renderResourcesList();
+    </script>
+    </div>
+</body>
+</html>

@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  max-width: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100dvh;
+  min-height: 100svh;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-x: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+  -webkit-text-size-adjust: 100%;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.screen {
+  height: 100dvh;
+  min-height: 100svh;
+  width: 100%;
+  padding:
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  overflow: hidden;
+}
+
+.onboarding-hint {
+  margin: 0 0 10px 56px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #94a3b8;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.onboarding-arrow {
+  margin: 0 0 90px 36px;
+  animation: bounce 2s ease-in-out infinite;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(8px); }
+}

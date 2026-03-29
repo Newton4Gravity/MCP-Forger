@@ -1,0 +1,9 @@
+[core]
+	bare = false
+	repositoryformatversion = 0
+	filemode = true
+	precomposeunicode = true
+	logallrefupdates = true
+[user]
+	name = Doufu
+	email = doufu@local

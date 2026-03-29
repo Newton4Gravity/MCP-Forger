@@ -1,0 +1,24 @@
+0000000000000000000000000000000000000000 c4ef195bbee3b45b21f95d2d24a97256cf5b2285 Doufu <doufu@local> 1774732872 -0400	commit (initial): Project created
+c4ef195bbee3b45b21f95d2d24a97256cf5b2285 83a218b44c4fa16de84f8dc0b9fe5bfb4465b3ed Doufu <doufu@local> 1774733322 -0400	commit: [doufu-checkpoint] Create index.html for MCP Forge application
+83a218b44c4fa16de84f8dc0b9fe5bfb4465b3ed 8a6f856ac1eff39c1bf78cc28f0804bb89590ea0 Doufu <doufu@local> 1774734951 -0400	commit: [doufu-checkpoint] Fix template literal and Doufu clipboard usage
+8a6f856ac1eff39c1bf78cc28f0804bb89590ea0 c22dd430a9a0277d4711cb32413ac3f01cfbe916 Doufu <doufu@local> 1774735501 -0400	commit: [doufu-checkpoint] Continue
+c22dd430a9a0277d4711cb32413ac3f01cfbe916 03086a9308b7a90da514f0b26c6b65d310b06105 Doufu <doufu@local> 1774735653 -0400	commit: [doufu-checkpoint] Sanitize dynamic UI lists and Python code generation
+03086a9308b7a90da514f0b26c6b65d310b06105 0b0c8be9d777a733814bcbbe9949e1c3cc7c1e6a Doufu <doufu@local> 1774735931 -0400	commit: [doufu-checkpoint] Fix addParameter guard and sanitize toast rendering
+0b0c8be9d777a733814bcbbe9949e1c3cc7c1e6a c9b541e58a7ee0fa0a1a95a9c1b033268205ec10 Doufu <doufu@local> 1774736253 -0400	commit: [doufu-checkpoint] Maximum execution steps reached. Please send another message to continue.
+c9b541e58a7ee0fa0a1a95a9c1b033268205ec10 ffcbcfcc563fdbcaea067c2c49f0dbb79cfd6ad5 Doufu <doufu@local> 1774736371 -0400	commit: [doufu-checkpoint] Continue
+ffcbcfcc563fdbcaea067c2c49f0dbb79cfd6ad5 2c8ff4a87c02934db06c703dd83429dcf446f466 Doufu <doufu@local> 1774736601 -0400	commit: [doufu-checkpoint] Update preview filename and test commands by runtime
+2c8ff4a87c02934db06c703dd83429dcf446f466 c3b03c9a67b87ef6a4221bd03262cac09f20badd Doufu <doufu@local> 1774737071 -0400	commit: [doufu-checkpoint] Improve iOS mobile UX layout and touch ergonomics
+c3b03c9a67b87ef6a4221bd03262cac09f20badd 326a6df6e61ad5cc5cc26ec4db03432add92bd3f Doufu <doufu@local> 1774737507 -0400	commit: [doufu-checkpoint] Improve step tabs accessibility and mobile sync
+326a6df6e61ad5cc5cc26ec4db03432add92bd3f fbaee2776034ce57110035c3d24d4f3376bcb982 Doufu <doufu@local> 1774737775 -0400	commit: [doufu-checkpoint] Fix viewport sizing for large iPhone screens
+fbaee2776034ce57110035c3d24d4f3376bcb982 1aef2ec32f9b7d0fdf9e83b1ba8b5dafc41b7379 Doufu <doufu@local> 1774737961 -0400	commit: [doufu-checkpoint] Constrain layout widths to prevent horizontal overflow
+1aef2ec32f9b7d0fdf9e83b1ba8b5dafc41b7379 ee58c9c7afd2d28d755e9f70a88a836fd31a1772 Doufu <doufu@local> 1774738234 -0400	commit: [doufu-checkpoint] Translate mobile step indicator label to English
+ee58c9c7afd2d28d755e9f70a88a836fd31a1772 c7ea286055fded89d44fd7e11a456a66d2537f34 Doufu <doufu@local> 1774738865 -0400	commit: [doufu-checkpoint] Add README with setup and usage instructions
+c7ea286055fded89d44fd7e11a456a66d2537f34 bc62ee6647a7275bc1ea1acafe20b5ffbca1d181 Doufu <doufu@local> 1774739623 -0400	commit: [doufu-checkpoint] Constrain tab panels to prevent wide cards overflow
+bc62ee6647a7275bc1ea1acafe20b5ffbca1d181 a6f40674ec1661c6024a18bf5c370685eff7e831 Doufu <doufu@local> 1774739826 -0400	commit: [doufu-checkpoint] Maximum execution steps reached. Please send another message to continue.
+a6f40674ec1661c6024a18bf5c370685eff7e831 b56d8ea9f91a1f1e311482695973ed06900044e3 Doufu <doufu@local> 1774739892 -0400	commit: [doufu-checkpoint] Add escapeHtml helper for resource template rendering
+b56d8ea9f91a1f1e311482695973ed06900044e3 bf4b0af5cdeba3c3723cb07c40a16ea607cd6b46 Doufu <doufu@local> 1774740208 -0400	commit: [doufu-checkpoint] Add add/delete actions for resource and template cards
+bf4b0af5cdeba3c3723cb07c40a16ea607cd6b46 93cec4ab7863b835d53dcb233ce3452eafaf8082 Doufu <doufu@local> 1774740370 -0400	commit: [doufu-checkpoint] Fix Step 4 header layout to keep download button aligned
+93cec4ab7863b835d53dcb233ce3452eafaf8082 90db84554a58639269768a91ea50fe06a1e03e30 Doufu <doufu@local> 1774740585 -0400	commit: [doufu-checkpoint] Add README Test Server usage section
+90db84554a58639269768a91ea50fe06a1e03e30 92919c10ddd987914a4e8c04034d1d4a63055346 Doufu <doufu@local> 1774740836 -0400	commit: [doufu-checkpoint] Add README section explaining Export Server flow
+92919c10ddd987914a4e8c04034d1d4a63055346 2d99a35b3fa475f47708428c8d2d76744de0c42e Doufu <doufu@local> 1774741512 -0400	commit: [doufu-checkpoint] Add ZIP export download for Export Server action
+2d99a35b3fa475f47708428c8d2d76744de0c42e db287437883e107b75fb94e3c6f63b503eae1090 Doufu <doufu@local> 1774748725 -0400	commit: [doufu-checkpoint] Fix ZIP export download trigger on iOS
